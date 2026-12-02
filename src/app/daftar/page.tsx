@@ -9,16 +9,27 @@ export default function Daftar() {
   const [kk, setKk] = useState<File | null>(null); const [rapor, setRapor] = useState<File | null>(null);
   const [err, setErr] = useState(""); const [loading, setLoading] = useState(false);
   const set = (k: string, v: string) => setF({ ...f, [k]: v });
+  const cekBerkas = (file: File | null) => {
+    if (!file) return "";
+    const akhiran = file.name.split(".").pop()?.toLowerCase() || "";
+    if (!["pdf", "jpg", "jpeg", "png"].includes(akhiran)) return "Berkas harus PDF, JPG, atau PNG.";
+    if (file.size > 5 * 1024 * 1024) return "Ukuran berkas maksimal 5 MB.";
+    return "";
+  };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr("");
     if (!/^\d{10}$/.test(f.nisn)) return setErr("NISN harus 10 angka. Periksa lagi nomornya.");
     if (!/^\S+@\S+\.\S+$/.test(f.email)) return setErr("Alamat email tidak benar. Periksa lagi penulisannya.");
     if (!/^08\d{8,11}$/.test(f.noHp)) return setErr("Nomor HP harus diawali 08 dan berisi 10–13 angka.");
+    if (f.nilaiRapor === "" || Number(f.nilaiRapor) < 0 || Number(f.nilaiRapor) > 100) return setErr("Nilai rapor harus 0-100");
+    const errBerkas = cekBerkas(kk) || cekBerkas(rapor);
+    if (errBerkas) return setErr(errBerkas);
     setLoading(true);
-    const docs: any[] = [];
-    if (kk) docs.push({ jenis: "KK", namaFile: kk.name, ukuran: kk.size });
-    if (rapor) docs.push({ jenis: "Rapor", namaFile: rapor.name, ukuran: rapor.size });
-    const res = await fetch("/api/registrations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...f, nilaiRapor: Number(f.nilaiRapor), documents: docs }) });
+    const form = new FormData();
+    Object.entries({ ...f, nilaiRapor: String(Number(f.nilaiRapor)) }).forEach(([k, v]) => form.append(k, v));
+    if (kk) form.append("kk", kk);
+    if (rapor) form.append("rapor", rapor);
+    const res = await fetch("/api/registrations", { method: "POST", body: form });
     const data = await res.json(); setLoading(false);
     if (!res.ok) return setErr(data.error || "Pendaftaran tidak bisa disimpan. Coba lagi.");
     router.push(`/kartu/${data.nomor}`);
@@ -79,7 +90,7 @@ export default function Daftar() {
 
         <div className="mt-6 border-t border-slate-100 pt-6">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Berkas yang Diunggah</p>
-          <p className="mt-1 text-sm text-slate-500">PDF atau gambar (JPG/PNG). Hanya nama file dan ukurannya yang dicatat.</p>
+          <p className="mt-1 text-sm text-slate-500">PDF atau gambar (JPG/PNG), maksimal 5 MB tiap berkas.</p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <label className="block">
               <span className="label">Kartu Keluarga (KK)</span>
@@ -98,7 +109,7 @@ export default function Daftar() {
               </span>
             </label>
           </div>
-          <p className="mt-3 text-xs leading-relaxed text-slate-400">Hanya nama file dan ukurannya yang dicatat. File aslinya tidak dikirim ke sekolah pada contoh ini.</p>
+          <p className="mt-3 text-xs leading-relaxed text-slate-400">Berkas asli dikirim ke sekolah dan hanya bisa dibuka panitia.</p>
         </div>
 
         <button disabled={loading} className="btn-primary mt-7 w-full !py-3.5 !text-[15px]">

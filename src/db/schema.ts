@@ -26,6 +26,11 @@ export const documents = sqliteTable("documents", {
   jenis: text("jenis").notNull(), // KK | Rapor
   namaFile: text("nama_file").notNull(),
   ukuran: integer("ukuran").notNull().default(0),
+  // Path relatif file asli di disk, contoh: data/uploads/PPDB-2026-0007/KK_abc123_kk.pdf
+  // Kosong (null) untuk dokumen contoh / dokumen lama yang hanya mencatat nama file.
+  path: text("path"),
+  // Tipe file asli, contoh: application/pdf, image/jpeg, image/png
+  tipeFile: text("tipe_file"),
   createdAt: text("created_at").notNull().default(""),
 });
 

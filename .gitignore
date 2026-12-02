@@ -3,6 +3,7 @@ node_modules
 out
 data/*.db
 data/*.db-journal
+data/uploads/
 .env
 .env.local
 *.log

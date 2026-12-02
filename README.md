@@ -5,8 +5,8 @@ Sistem Penerimaan Peserta Didik Baru (PPDB) terpadu dengan mesin Ujian Berbasis 
 ## Fitur
 
 - **Landing page publik** — hero, 3 jalur (Prestasi / Reguler / Afirmasi) dengan syarat & kuota, jadwal PPDB, statistik.
-- **Pendaftaran calon siswa** (`/daftar`) — biodata lengkap, validasi NISN/email/HP/nilai rapor, upload KK & Rapor (metadata tersimpan di tabel `documents`), nomor pendaftaran otomatis `PPDB-2026-XXXX`, kartu peserta (`/kartu/[nomor]`) yang bisa dicetak.
-- **Verifikasi berkas panitia** (`/panitia/verifikasi`) — tabel, filter status, pencarian, detail + dokumen, Setujui / Tolak + alasan.
+- **Pendaftaran calon siswa** (`/daftar`) — biodata lengkap, validasi NISN/email/HP/nilai rapor, upload KK & Rapor asli (PDF/JPG/PNG, maks 5 MB per berkas; file tersimpan di `data/uploads/<nomor-pendaftaran>/` dan dicatat di tabel `documents`), nomor pendaftaran otomatis `PPDB-2026-XXXX`, kartu peserta (`/kartu/[nomor]`) yang bisa dicetak.
+- **Verifikasi berkas panitia** (`/panitia/verifikasi`) — tabel, filter status, pencarian, detail + dokumen dengan tombol **Lihat berkas** untuk membuka berkas asli, Setujui / Tolak + alasan.
 - **Bank soal guru** (`/guru/bank-soal`) — CRUD soal Pilihan Ganda (A–D + kunci), Essay, Menjodohkan, mapel, kesulitan, kisi-kisi, media via URL.
 - **Manajemen sesi ujian** (`/panitia/sesi-ujian`) — CRUD sesi, token ujian (generate acak), durasi, status Aktif/Selesai, pemetaan peserta terverifikasi ke sesi.
 - **Terminal CBT** (`/ujian`, `/ujian/[id]`) — login nomor + token, timer countdown, navigasi soal, tandai ragu-ragu, auto-submit saat waktu habis.
@@ -67,13 +67,24 @@ Semua API route di `src/app/api/` membaca/menulis ke database via Drizzle — bu
 
 ## API
 
-- `GET/POST/PATCH /api/registrations` — daftar, buat, ubah status/hasil
-- `GET/POST /api/documents` — dokumen per nomor pendaftaran
+- `GET/POST/PATCH /api/registrations` — daftar, buat, ubah status/hasil. POST menerima formulir berkas (multipart) maupun JSON lama.
+- `GET/POST /api/documents` — dokumen per nomor pendaftaran, lengkap dengan tautan berkas (`url`)
+- `GET /api/documents/[id]/file` — buka berkas asli (PDF/JPG/PNG)
 - `GET/POST /api/questions`, `PUT/DELETE /api/questions/[id]`
 - `GET/POST /api/sessions`, `PUT/DELETE /api/sessions/[id]`
 - `GET/POST /api/participants`
 - `POST/GET /api/answers` — submit jawaban + koreksi otomatis PG
 - `GET /api/announcement?nomor=PPDB-2026-0001`
+
+## Penyimpanan Berkas
+
+Berkas KK dan rapor yang diunggah disimpan sebagai file asli di folder
+`data/uploads/<nomor-pendaftaran>/` di server, dan path-nya dicatat di tabel
+`documents`. Folder ini tidak ikut ke Git maupun ke zip (lihat `.gitignore`).
+
+Catatan jujur: penyimpanan di disk lokal ini cocok untuk jalan di laptop atau
+server sendiri. Kalau nanti deploy ke Railway, upload sebaiknya pindah ke
+penyimpanan objek — itu langkah berikut, bukan bagian perbaikan ini.
 
 ## Struktur Folder
 

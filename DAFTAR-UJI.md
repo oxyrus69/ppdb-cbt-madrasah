@@ -17,7 +17,7 @@ bagian "Temuan").
 ### 1.1 Menjalankan aplikasi
 
 - [ ] `npm install` selesai tanpa error
-- [ ] `npm run build` lolos, menampilkan 22 route (13 halaman + 9 API)
+- [ ] `npm run build` lolos, menampilkan 23 route (13 halaman + 10 API)
 - [ ] `npm run dev` (atau `npm start` setelah build) jalan di http://localhost:3000
 - [ ] Halaman beranda terbuka dan menampilkan 4 gambar maskot 3D
       (`/images/hero-madrasah.webp`, `ruang-ujian.webp`, `daftar-bersama.webp`,
@@ -76,16 +76,19 @@ Lakukan di browser, klik demi klik.
       asal sekolah, nomor HP diawali 08, email, jalur Reguler, nilai rapor 88)
 - [ ] Unggah file KK (PDF) dan rapor (JPG) — periksa pesan sukses dan nomor
       pendaftaran baru yang dibuat otomatis (`PPDB-2026-0007`)
+- [ ] Periksa berkas benar-benar tersimpan: buka
+      `GET /api/documents?nomor=PPDB-2026-0007` — tiap dokumen punya `path`
+      dan `url` (contoh: `/api/documents/13/file`)
 - [ ] Buka `/kartu/PPDB-2026-0007` — kartu peserta menampilkan nama, nomor,
       jalur, dan status yang benar
 - [ ] Coba daftar dengan kolom wajib kosong — harus muncul pesan error yang
       jelas, dan tidak ada nomor pendaftaran yang dibuat
 - [ ] Coba daftar dengan nilai rapor 150 — harus ditolak (nilai rapor 0–100)
 - [ ] Coba daftar dengan nomor HP tanpa awalan 08 — harus ditolak
-
-> **Batasan yang diketahui:** unggah berkas hanya mencatat nama file dan
-> ukurannya di database, bukan isi file. Uji yang dilakukan di sini cukup
-> membuktikan pencatatan itu bekerja. Jangan klaim file tersimpan penuh.
+- [ ] Coba unggah berkas yang salah (mis. file `.txt` atau `.exe`) — harus
+      ditolak dengan pesan "Berkas harus PDF, JPG, atau PNG."
+- [ ] Coba unggah berkas lebih dari 5 MB — harus ditolak dengan pesan
+      "Ukuran berkas maksimal 5 MB."
 
 ---
 
@@ -126,6 +129,12 @@ Uji satu per satu, logout di antara setiap peran.
 - [ ] Login sebagai panitia, buka Periksa Berkas — daftar 6 pendaftar contoh
       tampil (setelah bagian 3, jadi 7 termasuk pendaftar baru)
 - [ ] Cari "Ahmad" di kotak pencarian — hanya Ahmad Fauzi yang tampil
+- [ ] Buka detail `PPDB-2026-0007` — tiap dokumen punya tombol
+      **Lihat berkas**; klik tombol itu, berkas KK dan rapor terbuka di tab
+      baru dengan isi yang benar (bukan halaman kosong / error)
+- [ ] Buka detail pendaftar contoh lama (mis. `PPDB-2026-0001`) — dokumennya
+      menampilkan "Berkas belum bisa dibuka" karena berkas contoh memang
+      tidak tersimpan
 - [ ] Buka detail `PPDB-2026-0007`, ubah status menjadi **Diverifikasi** dan
       hasil menjadi **Lulus**, simpan
 - [ ] Buka `/pengumuman`, cek `PPDB-2026-0007` — sekarang tampil "Lulus"
@@ -223,6 +232,15 @@ diharapkan sudah ditulis di setiap baris.
 - [ ] `GET /api/announcement?nomor=PPDB-2026-9999` → 404
 - [ ] `GET /api/announcement` (tanpa nomor) → 400
 - [ ] `POST /api/registrations` dengan data tidak lengkap → 400
+- [ ] `POST /api/registrations` (multipart) dengan file KK PDF + rapor JPG →
+      201 dan nomor baru; lalu `GET /api/documents?nomor=<nomor baru>` →
+      tiap dokumen punya `path` dan `url`
+- [ ] `GET /api/documents/<id>/file` (id dari langkah di atas) → 200,
+      `Content-Type` sesuai berkas (`application/pdf` / `image/jpeg`),
+      isi file sama dengan file yang diunggah
+- [ ] `GET /api/documents/999999/file` → 404
+- [ ] `POST /api/registrations` (multipart) dengan file `.txt` → 400
+- [ ] `POST /api/registrations` (multipart) dengan file lebih dari 5 MB → 400
 - [ ] `POST /api/answers` dengan body kosong `{}` → 400
 - [ ] `POST /api/answers` dengan 2 jawaban PG benar → `benarPG: 2`,
       `nilaiPG` sesuai rumus (benar / total PG × 100)
@@ -234,6 +252,15 @@ Contoh perintah (ganti isi sesuai kebutuhan):
 ```bash
 curl -s http://localhost:3000/api/registrations | python3 -m json.tool
 curl -s "http://localhost:3000/api/announcement?nomor=PPDB-2026-0001"
+# Daftar baru dengan berkas asli (ganti isi field sesuai kebutuhan):
+curl -s -X POST http://localhost:3000/api/registrations \
+  -F "nama=Uji Coba" -F "nisn=0012345699" -F "tempatLahir=Jakarta" \
+  -F "tanggalLahir=2012-01-01" -F "jenisKelamin=Laki-laki" \
+  -F "alamat=Jl. Uji No. 1" -F "asalSekolah=SDN Uji" -F "noHp=081234567899" \
+  -F "email=uji@example.com" -F "jalur=Reguler" -F "nilaiRapor=88" \
+  -F "kk=@kk.pdf;type=application/pdf" -F "rapor=@rapor.jpg;type=image/jpeg"
+curl -s "http://localhost:3000/api/documents?nomor=PPDB-2026-0007" | python3 -m json.tool
+curl -s -o /tmp/kk-uji.pdf -w "%{http_code} %{content_type}\n" http://localhost:3000/api/documents/13/file
 curl -s -X POST http://localhost:3000/api/answers \
   -H 'Content-Type: application/json' \
   -d '{"sessionId":1,"nomorPendaftaran":"PPDB-2026-0001","answers":[{"questionId":1,"jawaban":"B"}]}'
@@ -252,8 +279,9 @@ kembalikan ke data contoh:
 
 ```bash
 # 1. Matikan server
-# 2. Hapus file database
+# 2. Hapus file database dan berkas hasil uji
 rm -f data/ppdb.db
+rm -rf data/uploads
 # 3. Jalankan lagi server (data contoh dibuat otomatis saat server pertama
 #    kali membaca database kosong)
 npm run dev
@@ -286,5 +314,6 @@ yang seharusnya terjadi, dan bukti (pesan error / tangkapan layar).
 - [ ] Semua kotak di bagian 1–10 tercentang, atau kegagalannya tercatat di
       bagian 11
 - [ ] Database sudah direset ke data contoh (bagian 10 terverifikasi)
-- [ ] Tidak ada file uji, data uji, atau `data/ppdb.db` yang ikut di dalam zip
-- [ ] Zip dibuat tanpa `node_modules`, `.next`, dan `data/*.db`
+- [ ] Tidak ada file uji, data uji, `data/ppdb.db`, atau `data/uploads/`
+      yang ikut di dalam zip
+- [ ] Zip dibuat tanpa `node_modules`, `.next`, `data/*.db`, dan `data/uploads/`

@@ -81,9 +81,16 @@ export default function Verifikasi() {
             <h3 className="mt-6 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500"><Icon d={paths.file} className="size-4 text-brand-600" /> Dokumen</h3>
             <ul className="mt-2 space-y-2">
               {docs.map((d) => (
-                <li key={d.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-3.5 py-2.5 text-sm">
+                <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/60 px-3.5 py-2.5 text-sm">
                   <span className="font-semibold text-slate-700">{d.jenis}: <span className="font-normal">{d.namaFile}</span></span>
-                  <span className="shrink-0 text-xs font-bold text-slate-400">{Math.round(d.ukuran / 1024)} KB</span>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <span className="text-xs font-bold text-slate-400">{Math.round(d.ukuran / 1024)} KB</span>
+                    {d.url ? (
+                      <a href={d.url} target="_blank" rel="noopener noreferrer" className="rounded-full bg-brand-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-700">Lihat berkas</a>
+                    ) : (
+                      <span className="text-xs text-slate-400">Berkas belum bisa dibuka</span>
+                    )}
+                  </span>
                 </li>
               ))}
               {docs.length === 0 && <li className="rounded-xl border border-dashed border-slate-200 px-3.5 py-3 text-sm text-slate-400">Belum ada dokumen.</li>}
